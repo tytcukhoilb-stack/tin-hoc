@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Ôn Tập Công Nghệ 5</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f0f9ff;
+            touch-action: manipulation;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+        .btn-choice {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .btn-choice:active {
+            transform: scale(0.95);
+        }
+        .progress-bar {
+            transition: width 0.5s ease-out;
+        }
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-2xl glass-card p-6 md:p-10 relative overflow-hidden">
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center space-y-6">
+            <h1 class="text-3xl md:text-4xl font-bold text-blue-600">🎮 CHINH PHỤC CÔNG NGHỆ 5</h1>
+            <p class="text-gray-600 text-lg">Chào mừng con đến với trò chơi ôn tập Học kì II!<br>Năm học 2025 - 2026</p>
+            <div class="py-6">
+                <span class="text-6xl">🚀</span>
+            </div>
+            <button onclick="startGame()" class="bg-yellow-400 hover:bg-yellow-500 text-blue-900 font-bold py-4 px-10 rounded-full text-xl shadow-lg transition-all">
+                BẮT ĐẦU ÔN TẬP
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <span id="question-number" class="bg-blue-100 text-blue-700 px-4 py-1 rounded-full font-bold">Câu 1/15</span>
+                <span id="score-display" class="font-bold text-green-600">Điểm: 0</span>
+            </div>
+            
+            <div class="w-full bg-gray-200 h-3 rounded-full mb-8">
+                <div id="progress" class="progress-bar bg-blue-500 h-3 rounded-full" style="width: 0%"></div>
+            </div>
+
+            <div id="question-content" class="space-y-6">
+                <h2 id="question-text" class="text-xl md:text-2xl font-semibold text-gray-800 leading-snug">Câu hỏi ở đây?</h2>
+                
+                <div id="options-container" class="grid grid-cols-1 gap-3">
+                    <!-- Options injected here -->
+                </div>
+
+                <div id="fill-blank-container" class="hidden space-y-4">
+                    <input type="text" id="blank-input" placeholder="Nhập câu trả lời của con..." 
+                        class="w-full p-4 border-2 border-blue-200 rounded-xl focus:border-blue-500 outline-none text-lg">
+                    <button onclick="checkFillBlank()" class="w-full bg-blue-500 text-white py-3 rounded-xl font-bold hover:bg-blue-600">GỬI ĐÁP ÁN</button>
+                </div>
+            </div>
+
+            <div id="feedback" class="hidden mt-6 p-4 rounded-xl text-center font-bold animate-bounce">
+                <!-- Feedback message -->
+            </div>
+            
+            <div class="flex justify-end mt-6">
+                <button id="next-btn" onclick="nextQuestion()" class="hidden bg-gray-800 text-white py-2 px-6 rounded-lg font-semibold">Tiếp theo ➔</button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center space-y-8">
+            <h2 class="text-4xl font-bold text-blue-600">HOÀN THÀNH! 🎉</h2>
+            <div class="relative inline-block">
+                <svg class="w-32 h-32">
+                    <circle cx="64" cy="64" r="60" stroke="#e2e8f0" stroke-width="8" fill="none"/>
+                    <circle id="score-circle" cx="64" cy="64" r="60" stroke="#22c55e" stroke-width="8" fill="none" stroke-dasharray="377" stroke-dashoffset="377" transform="rotate(-90 64 64)"/>
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="final-score" class="text-3xl font-bold">0/15</span>
+                </div>
+            </div>
+            <p id="congrats-text" class="text-xl text-gray-700 font-medium">Chúc mừng con đã hoàn thành xuất sắc!</p>
+            <button onclick="location.reload()" class="bg-blue-500 text-white py-3 px-8 rounded-full font-bold text-lg hover:bg-blue-600 transition-colors">
+                LÀM LẠI BÀI TẬP
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                type: "choice",
+                q: "Câu 1: Mô hình xe điện chạy bằng pin được chia thành mấy phần?",
+                options: ["1 phần", "2 phần", "3 phần", "4 phần"],
+                correct: 2, // C
+                note: "Đáp án: C. Mô hình xe điện chạy bằng pin thường chia thành 3 phần: Khung xe, hệ thống truyền động và nguồn điện."
+            },
+            {
+                type: "choice",
+                q: "Câu 2: Mô hình xe điện chạy bằng pin sử dụng mấy thanh chữ L dài?",
+                options: ["1 thanh", "2 thanh", "3 thanh", "4 thanh"],
+                correct: 1, // B
+                note: "Đáp án: B. Thường dùng 2 thanh chữ L dài để làm khung."
+            },
+            {
+                type: "choice",
+                q: "Câu 3: Khi lắp ghép mô hình xe điện chạy bằng pin, người ta có sử dụng chi tiết [Thanh thẳng 3 lỗ]. Em hãy cho biết tên gọi của chi tiết trên?",
+                options: ["Tấm lớn", "Thanh thẳng 3 lỗ", "Tấm 2 lỗ", "Thanh chữ U dài"],
+                correct: 1, // B
+                note: "Đáp án: B. Tên gọi chính xác là Thanh thẳng 3 lỗ."
+            },
+            {
+                type: "fill",
+                q: "Câu 4: Đối với máy phát điện gió, gió sẽ làm quay ..... của máy phát điện. Con hãy điền từ còn thiếu:",
+                correct: "cánh quạt",
+                note: "Đáp án: Cánh quạt. Gió tác động làm quay cánh quạt để tạo ra điện."
+            },
+            {
+                type: "choice",
+                q: "Câu 5: Mô hình máy phát điện gió có bộ phận nào dưới đây?",
+                options: ["Máy phát điện cánh quạt", "Khung giá đỡ", "Đèn LED", "Tất cả các bộ phận trên"],
+                correct: 3, // D
+                note: "Đáp án: D. Bao gồm khung giá đỡ, máy phát điện cánh quạt, đèn LED và dây dẫn điện."
+            },
+            {
+                type: "choice",
+                q: "Câu 6: Bộ phận nào của mô hình máy phát điện gió là thiết bị biến đổi năng lượng gió thành năng lượng điện?",
+                options: ["Khung giá đỡ", "Máy phát điện", "Đèn LED", "Cánh quạt"],
+                correct: 1, // B
+                note: "Đáp án: B. Máy phát điện là thiết bị chính biến đổi năng lượng."
+            },
+            {
+                type: "choice",
+                q: "Câu 7: Đồ chơi dân gian Việt Nam thường được làm từ những vật liệu gì?",
+                options: ["Nhựa, kim loại hiện đại", "Vật liệu tự nhiên (tre, nứa, lá dừa, đất sét, giấy,...)", "Chỉ làm từ vải", "Pin và mô tơ điện"],
+                correct: 1, // B
+                note: "Đáp án: B. Sử dụng các vật liệu tự nhiên gần gũi."
+            },
+            {
+                type: "choice",
+                q: "Câu 8: Đâu là một loại đồ chơi dân gian?",
+                options: ["Robot thông minh", "Máy bay điều khiển từ xa", "Đèn ông sao", "Máy chơi game cầm tay"],
+                correct: 2, // C
+                note: "Đáp án: C. Đèn ông sao là đồ chơi dân gian đặc trưng."
+            },
+            {
+                type: "choice",
+                q: "Câu 9: Đồ chơi dân gian thường gắn liền với dịp lễ nào trong năm?",
+                options: ["Lễ Giáng sinh", "Tết Trung thu", "Ngày Quốc tế Lao động", "Ngày thành lập trường"],
+                correct: 1, // B
+                note: "Đáp án: B. Gắn liền với Tết Trung thu truyền thống."
+            },
+            {
+                type: "choice",
+                q: "Câu 10: Tại sao chúng ta cần giữ gìn và phát triển đồ chơi dân gian?",
+                options: ["Vì chúng rẻ tiền hơn", "Vì chúng giúp bảo tồn nét đẹp văn hóa truyền thống", "Vì trẻ em không thích đồ chơi hiện đại", "Vì đồ chơi dân gian khó làm hơn"],
+                correct: 1, // B
+                note: "Đáp án: B. Giúp bảo tồn nét đẹp văn hóa truyền thống của dân tộc."
+            },
+            {
+                type: "choice",
+                q: "Câu 11: Khi làm đồ chơi dân gian bằng vật liệu đơn giản (như giấy, tre), bước quan trọng nhất để đảm bảo an toàn là gì?",
+                options: ["Sử dụng kéo sắc một mình", "Cẩn thận với vật sắc nhọn và dọn dẹp sạch sẽ", "Chỉ cần dùng băng dính", "Làm thật nhanh để xong sớm"],
+                correct: 1, // B
+                note: "Đáp án: B. Luôn cẩn thận và giữ vệ sinh khu vực làm việc."
+            },
+            {
+                type: "choice",
+                q: "Câu 12: Điện thoại thông minh (Smartphone) khác với điện thoại bàn truyền thống ở điểm nào?",
+                options: ["Chỉ dùng để nghe và gọi", "Có thể kết nối Internet, cài đặt ứng dụng và chụp ảnh", "Cần có dây nối trực tiếp với ổ điện", "Không thể gửi tin nhắn văn bản"],
+                correct: 1, // B
+                note: "Đáp án: B. Smartphone có nhiều tính năng thông minh hơn."
+            },
+            {
+                type: "choice",
+                q: "Câu 13: Đâu là hành vi sử dụng điện thoại thông minh hợp lý?",
+                options: ["Chơi game liên tục 5 tiếng mỗi ngày", "Tra cứu thông tin học tập và liên lạc khi cần", "Đọc tin nhắn người khác khi chưa phép", "Vừa sạc pin vừa chơi trò chơi"],
+                correct: 1, // B
+                note: "Đáp án: B. Sử dụng đúng mục đích học tập và liên lạc."
+            },
+            {
+                type: "choice",
+                q: "Câu 14: Việc sử dụng điện thoại quá nhiều trước khi đi ngủ có thể gây hại gì?",
+                options: ["Giúp ngủ ngon hơn", "Gây mỏi mắt và khó ngủ do ánh sáng xanh", "Giúp trí não phát triển tốt hơn", "Không có hại gì cả"],
+                correct: 1, // B
+                note: "Đáp án: B. Gây mỏi mắt và ảnh hưởng xấu đến giấc ngủ."
+            },
+            {
+                type: "choice",
+                q: "Câu 15: Khi nhận được tin nhắn từ người lạ yêu cầu cung cấp thông tin cá nhân trên điện thoại, em nên làm gì?",
+                options: ["Cung cấp ngay lập tức", "Kể cho bố mẹ/thầy cô và tuyệt đối không cung cấp", "Gửi tin nhắn mắng lại", "Chia sẻ cho tất cả bạn bè"],
+                correct: 1, // B
+                note: "Đáp án: B. Báo cho người lớn để được giúp đỡ và bảo vệ thông tin."
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let canAnswer = true;
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = questions[currentQuestion];
+            document.getElementById('question-number').innerText = `Câu ${currentQuestion + 1}/${questions.length}`;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('progress').style.width = `${((currentQuestion) / questions.length) * 100}%`;
+            
+            const optionsContainer = document.getElementById('options-container');
+            const fillContainer = document.getElementById('fill-blank-container');
+            const feedback = document.getElementById('feedback');
+            const nextBtn = document.getElementById('next-btn');
+
+            optionsContainer.innerHTML = '';
+            fillContainer.classList.add('hidden');
+            feedback.classList.add('hidden');
+            nextBtn.classList.add('hidden');
+            canAnswer = true;
+
+            if (q.type === "choice") {
+                q.options.forEach((opt, index) => {
+                    const btn = document.createElement('button');
+                    btn.className = "btn-choice w-full text-left p-4 rounded-xl border-2 border-gray-100 hover:border-blue-300 hover:bg-blue-50 bg-white text-gray-700 font-medium transition-all shadow-sm";
+                    btn.innerHTML = `<span class="inline-block w-8 h-8 bg-gray-100 rounded-full text-center leading-8 mr-3 font-bold">${String.fromCharCode(65 + index)}</span> ${opt}`;
+                    btn.onclick = () => checkAnswer(index);
+                    optionsContainer.appendChild(btn);
+                });
+            } else if (q.type === "fill") {
+                fillContainer.classList.remove('hidden');
+                document.getElementById('blank-input').value = '';
+                document.getElementById('blank-input').focus();
+            }
+        }
+
+        function checkAnswer(index) {
+            if (!canAnswer) return;
+            canAnswer = false;
+
+            const q = questions[currentQuestion];
+            const feedback = document.getElementById('feedback');
+            const buttons = document.querySelectorAll('.btn-choice');
+
+            if (index === q.correct) {
+                score++;
+                feedback.innerHTML = `✅ Chính xác! <br><span class="text-sm font-normal">${q.note}</span>`;
+                feedback.className = "mt-6 p-4 rounded-xl text-center font-bold bg-green-100 text-green-700 block animate-bounce";
+                buttons[index].classList.replace('border-gray-100', 'border-green-500');
+                buttons[index].classList.add('bg-green-50');
+            } else {
+                feedback.innerHTML = `❌ Chưa đúng rồi! <br><span class="text-sm font-normal">${q.note}</span>`;
+                feedback.className = "mt-6 p-4 rounded-xl text-center font-bold bg-red-100 text-red-700 block";
+                buttons[index].classList.replace('border-gray-100', 'border-red-500');
+                buttons[q.correct].classList.replace('border-gray-100', 'border-green-500');
+            }
+
+            document.getElementById('score-display').innerText = `Điểm: ${score}`;
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function checkFillBlank() {
+            if (!canAnswer) return;
+            const input = document.getElementById('blank-input').value.trim().toLowerCase();
+            const q = questions[currentQuestion];
+            const feedback = document.getElementById('feedback');
+            
+            canAnswer = false;
+
+            if (input === q.correct.toLowerCase()) {
+                score++;
+                feedback.innerHTML = `✅ Tuyệt vời! <br><span class="text-sm font-normal">${q.note}</span>`;
+                feedback.className = "mt-6 p-4 rounded-xl text-center font-bold bg-green-100 text-green-700 block animate-bounce";
+            } else {
+                feedback.innerHTML = `❌ Tiếc quá! <br><span class="text-sm font-normal">${q.note}</span>`;
+                feedback.className = "mt-6 p-4 rounded-xl text-center font-bold bg-red-100 text-red-700 block";
+            }
+
+            document.getElementById('score-display').innerText = `Điểm: ${score}`;
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            if (currentQuestion < questions.length) {
+                showQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `${score}/${questions.length}`;
+            
+            const circle = document.getElementById('score-circle');
+            const percentage = score / questions.length;
+            const offset = 377 - (percentage * 377);
+            circle.style.strokeDashoffset = offset;
+
+            if (score >= 12) {
+                document.getElementById('congrats-text').innerText = "Chúc mừng con đã hoàn thành xuất sắc! Con rất giỏi!";
+                createConfetti();
+            } else if (score >= 8) {
+                document.getElementById('congrats-text').innerText = "Con làm khá tốt! Hãy ôn tập thêm một chút nữa nhé!";
+            } else {
+                document.getElementById('congrats-text').innerText = "Đừng buồn nhé, hãy thử ôn tập lại các kiến thức trọng tâm!";
+            }
+        }
+
+        function createConfetti() {
+            for(let i=0; i<50; i++) {
+                const conf = document.createElement('div');
+                conf.className = "confetti";
+                conf.style.left = Math.random() * 100 + "%";
+                conf.style.top = "-10px";
+                conf.style.backgroundColor = `hsl(${Math.random() * 360}, 70%, 50%)`;
+                conf.style.transform = `rotate(${Math.random() * 360}deg)`;
+                document.body.appendChild(conf);
+
+                const duration = 2000 + Math.random() * 3000;
+                conf.animate([
+                    { top: "-10px", transform: `rotate(0deg) translateX(0)` },
+                    { top: "100vh", transform: `rotate(720deg) translateX(${Math.random() * 100 - 50}px)` }
+                ], {
+                    duration: duration,
+                    easing: 'linear'
+                }).onfinish = () => conf.remove();
+            }
+        }
+    </script>
+</body>
+</html>
